@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>のうトレ ひろば</title>
+<!-- iPad / iPhone で「ホーム画面に追加」したときにアプリのように開く設定 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="のうトレ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fff8ec">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --bg: #fff8ec;
+    --card: #ffffff;
+    --ink: #2b2b2b;
+    --sub: #6b6157;
+    --accent: #e8743b;
+    --green: #2f9e5b;
+    --red: #d9534f;
+    --blue: #3a78c9;
+    --yellow: #f2b632;
+    --line: #eadfcd;
+    --shadow: 0 4px 0 rgba(0,0,0,.15);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    /* iPad: ダブルタップでの拡大・長押しメニュー・引っぱりスクロールを止める */
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+    /* 画面の角(ホームバー等)に重ならないように */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "BIZ UDPGothic", "Hiragino Maru Gothic ProN", "Meiryo", sans-serif;
+    font-size: 26px;
+    line-height: 1.5;
+    user-select: none;
+  }
+  .screen { display: none; min-height: 100%; padding: 24px 20px 40px; max-width: 1000px; margin: 0 auto; }
+  .screen.active { display: block; }
+  h1 { font-size: 44px; text-align: center; margin: 10px 0 4px; color: var(--accent); }
+  h2 { font-size: 36px; text-align: center; margin: 6px 0 16px; }
+  .lead { text-align: center; color: var(--sub); margin: 0 0 20px; }
+  button {
+    font: inherit; color: inherit; border: none; cursor: pointer; border-radius: 18px;
+    box-shadow: var(--shadow); transition: transform .05s;
+    touch-action: manipulation; -webkit-appearance: none; appearance: none;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.15); }
+
+  /* ホーム */
+  .menu { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .menu button {
+    background: var(--card); padding: 16px 4px; font-size: 23px; font-weight: bold; white-space: nowrap;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; border: 3px solid var(--line);
+  }
+  .menu .icon { font-size: 60px; line-height: 1; }
+  .menu small { font-size: 19px; font-weight: normal; color: var(--sub); }
+  .settings { margin-top: 24px; background: var(--card); border-radius: 18px; padding: 16px 20px; border: 3px solid var(--line); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 6px 0; }
+  .toggle { display: flex; gap: 10px; }
+  .toggle button { padding: 10px 22px; background: #eee; font-size: 24px; }
+  .toggle button.on { background: var(--blue); color: #fff; }
+
+  /* 共通ヘッダ */
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .back { background: #ddd; padding: 10px 20px; font-size: 24px; }
+  .progress { font-size: 26px; color: var(--sub); }
+
+  /* クイズ形式(計算・ことわざ・じゃんけん・しりとり) */
+  .question {
+    background: var(--card); border-radius: 22px; padding: 26px 16px; text-align: center;
+    font-size: 64px; font-weight: bold; margin: 10px 0 24px; border: 3px solid var(--line);
+    min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .question.kotowaza { font-size: 44px; }
+  .question.janken, .question.shiri { font-size: 40px; }
+  .blank { display: inline-block; min-width: 2.4em; border-bottom: 5px solid var(--accent); color: var(--accent); }
+  .q-sub { font-size: 28px; font-weight: normal; color: var(--sub); }
+  .jk-hand { font-size: 120px; line-height: 1.15; }
+  .order-win { color: var(--red); }
+  .order-lose { color: var(--blue); }
+  .order-draw { color: var(--green); }
+  .sh-prev { font-size: 34px; margin-bottom: 8px; }
+  .sh-prev b { font-size: 44px; }
+  .hl { color: var(--accent); }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .choices button { background: var(--yellow); padding: 26px 10px; font-size: 48px; font-weight: bold; }
+  .choices.words button { font-size: 38px; }
+  .choices.three { grid-template-columns: repeat(3, 1fr); }
+  .choices.three button { background: #fff; border: 4px solid var(--yellow); font-size: 36px; padding: 16px 6px; display: flex; flex-direction: column; align-items: center; }
+  .jk-btn { font-size: 80px; line-height: 1.2; }
+  .choices button.correct { background: var(--green); color: #fff; }
+  .choices button.wrong { background: #bbb; color: #fff; }
+
+  /* 結果の吹き出し */
+  .feedback {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(255,248,236,.6); z-index: 10; pointer-events: none;
+  }
+  .feedback.show { display: flex; }
+  .feedback div {
+    background: #fff; border-radius: 30px; padding: 30px 50px; font-size: 56px; font-weight: bold;
+    box-shadow: 0 8px 30px rgba(0,0,0,.2); text-align: center;
+  }
+  .feedback .ok { color: var(--green); }
+  .feedback .ng { color: var(--blue); }
+  .feedback small { display: block; font-size: 30px; color: var(--sub); }
+
+  /* 神経衰弱 */
+  .cards { display: grid; gap: 14px; margin-top: 10px; }
+  .cards button {
+    aspect-ratio: 3 / 4; font-size: 64px; background: var(--blue); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cards button.open { background: #fff; border: 4px solid var(--blue); }
+  .cards button.done { background: #e6f5ec; border: 4px solid var(--green); opacity: .8; }
+
+  /* 数字タッチ */
+  .nums { display: grid; gap: 12px; margin-top: 10px; }
+  .nums button { aspect-ratio: 1; font-size: 52px; font-weight: bold; background: #fff; border: 4px solid var(--line); }
+  .nums button.done { background: var(--green); color: #fff; border-color: var(--green); }
+  .shake { animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-6px);} 75% { transform: translateX(6px);} }
+  .next-hint { text-align: center; font-size: 32px; margin: 6px 0; }
+  .next-hint b { color: var(--accent); font-size: 44px; }
+
+  /* 文字ならべかえ */
+  .sort-hint { text-align: center; background: var(--card); border: 3px solid var(--line); border-radius: 22px; padding: 10px; }
+  .sort-hint .pic { font-size: 100px; line-height: 1.2; }
+  .slots { display: flex; justify-content: center; gap: 10px; margin: 22px 0; flex-wrap: wrap; }
+  .slot {
+    width: 92px; height: 92px; background: #fff; border: 4px dashed #d8c9b0; border-radius: 16px;
+    font-size: 58px; font-weight: bold; display: flex; align-items: center; justify-content: center;
+  }
+  .slot.filled { border-style: solid; border-color: var(--accent); }
+  .tiles { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  .tiles button { width: 104px; height: 104px; font-size: 60px; font-weight: bold; background: var(--yellow); }
+  .tiles button:disabled { opacity: .2; }
+  .subbtns { display: flex; gap: 14px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
+  .subbtns button { padding: 14px 26px; font-size: 26px; background: #ddd; }
+
+  /* 間違い探し */
+  .diff-info { text-align: center; font-size: 32px; margin: 0 0 12px; }
+  .diff-info b { color: var(--red); font-size: 44px; }
+  .diff-wrap { display: flex; gap: 20px; justify-content: center; align-items: flex-start; }
+  .diff-panel {
+    flex: 1; max-width: 440px; background: #fff; border: 3px solid var(--line); border-radius: 18px;
+    padding: 10px; display: grid; gap: 6px;
+  }
+  .diff-panel button {
+    aspect-ratio: 1; font-size: 64px; background: transparent; box-shadow: none; padding: 0;
+    border-radius: 50%; border: 6px solid transparent; line-height: 1;
+  }
+  .diff-panel button:active { transform: none; }
+  .diff-panel button.found { border-color: var(--red); }
+  .diff-panel button.hint { animation: blink .5s 4; }
+  @keyframes blink { 50% { background: #ffe08a; } }
+
+  /* おわり画面 */
+  .result { text-align: center; background: var(--card); border-radius: 22px; padding: 30px 20px; border: 3px solid var(--line); }
+  .result .big { font-size: 80px; line-height: 1.2; }
+  .result p { font-size: 32px; margin: 10px 0; }
+  .actions { display: grid; gap: 16px; margin-top: 24px; }
+  .actions button { padding: 22px; font-size: 32px; font-weight: bold; }
+  .primary { background: var(--accent); color: #fff; }
+  .secondary { background: #ddd; }
+
+  @media (max-width: 900px) {
+    .menu { grid-template-columns: 1fr 1fr; }
+    .menu button { font-size: 26px; }
+  }
+  /* iPad を横向きにしたときなど、高さが低い画面ではカードを小さめに */
+  @media (max-height: 820px) {
+    #memCards { max-width: 500px !important; }
+    #memCards button { font-size: 54px; }
+    .question { min-height: 120px; padding: 18px 16px; margin-bottom: 18px; }
+    .jk-hand { font-size: 96px; }
+    .sort-hint .pic { font-size: 80px; }
+  }
+  @media (max-width: 700px) {
+    .diff-wrap { flex-direction: column; align-items: center; }
+    .diff-panel { width: 100%; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 22px; }
+    h1 { font-size: 34px; }
+    h2 { font-size: 28px; }
+    .menu .icon { font-size: 46px; }
+    .menu button { font-size: 22px; }
+    .question { font-size: 48px; }
+    .question.kotowaza, .question.janken, .question.shiri { font-size: 30px; }
+    .jk-hand { font-size: 90px; }
+    .choices button { font-size: 38px; }
+    .choices.words button { font-size: 28px; }
+    .choices.three button { font-size: 26px; }
+    .jk-btn { font-size: 56px; }
+    .cards button { font-size: 44px; }
+    .nums button { font-size: 36px; }
+    .slot { width: 64px; height: 64px; font-size: 40px; }
+    .tiles button { width: 76px; height: 76px; font-size: 44px; }
+    .diff-panel button { font-size: 36px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ホーム -->
+<section id="home" class="screen active">
+  <h1>🌸 のうトレ ひろば 🌸</h1>
+  <p class="lead">あそびたい ゲームを えらんでください</p>
+  <div class="menu">
+    <button onclick="startCalc()"><span class="icon">➕</span>けいさん<small>たしざん・ひきざん</small></button>
+    <button onclick="startMemory()"><span class="icon">🃏</span>しんけいすいじゃく<small>おなじ絵を さがそう</small></button>
+    <button onclick="startNums()"><span class="icon">🔢</span>すうじタッチ<small>1から じゅんばんに</small></button>
+    <button onclick="startKoto()"><span class="icon">📜</span>ことわざ<small>あなうめ クイズ</small></button>
+    <button onclick="startJanken()"><span class="icon">✊</span>あとだしじゃんけん<small>いわれた とおりに</small></button>
+    <button onclick="startShiritori()"><span class="icon">🔁</span>しりとり<small>なかまの ことばで</small></button>
+    <button onclick="startSort()"><span class="icon">🧩</span>もじならべかえ<small>ことばを つくろう</small></button>
+    <button onclick="startDiff()"><span class="icon">🔍</span>まちがいさがし<small>ちがう ところは？</small></button>
+  </div>
+  <div class="settings">
+    <div class="row">
+      <span>むずかしさ</span>
+      <div class="toggle" id="levelToggle">
+        <button data-v="easy" class="on">やさしい</button>
+        <button data-v="normal">ふつう</button>
+      </div>
+    </div>
+    <div class="row">
+      <span>おと</span>
+      <div class="toggle" id="soundToggle">
+        <button data-v="on" class="on">あり</button>
+        <button data-v="off">なし</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- クイズ形式(計算・ことわざ・じゃんけん・しりとり) -->
+<section id="quiz" class="screen">
+  <div class="topbar">
+    <button class="back" onclick="goHome()">◀ もどる</button>
+    <span class="progress" id="quizProgress"></span>
+  </div>
+  <h2 id="quizTitle"></h2>
+  <div class="question" id="quizQ"></div>
+  <div class="choices" id="quizChoices"></div>
+</section>
+
+<!-- 神経衰弱 -->
+<section id="memory" class="screen">
+  <div class="topbar">
+    <button class="back" onclick="goHome()">◀ もどる</button>
+    <span class="progress" id="memProgress"></span>
+  </div>
+  <h2>おなじ絵を 2まい さがそう</h2>
+  <div class="cards" id="memCards"></div>
+</section>
+
+<!-- 数字タッチ -->
+<section id="nums" class="screen">
+  <div class="topbar">
+    <button class="back" onclick="goHome()">◀ もどる</button>
+    <span class="progress" id="numTime"></span>
+  </div>
+  <p class="next-hint">つぎは <b id="numNext">1</b> です</p>
+  <div class="nums" id="numGrid"></div>
+</section>
+
+<!-- 文字ならべかえ -->
+<section id="sort" class="screen">
+  <div class="topbar">
+    <button class="back" onclick="goHome()">◀ もどる</button>
+    <span class="progress" id="sortProgress"></span>
+  </div>
+  <h2>もじを ならべて ことばを つくろう</h2>
+  <div class="sort-hint"><div class="pic" id="sortPic"></div><div class="q-sub" id="sortCat"></div></div>
+  <div class="slots" id="sortSlots"></div>
+  <div class="tiles" id="sortTiles"></div>
+  <div class="subbtns">
+    <button onclick="sortUndo()">↩ ひとつ もどす</button>
+    <button onclick="sortGiveUp()">💡 こたえを みる</button>
+  </div>
+</section>
+
+<!-- 間違い探し -->
+<section id="diff" class="screen">
+  <div class="topbar">
+    <button class="back" onclick="goHome()">◀ もどる</button>
+    <span class="progress" id="diffProgress"></span>
+  </div>
+  <p class="diff-info">ちがう ところは あと <b id="diffLeft">0</b> こ</p>
+  <div class="diff-wrap">
+    <div class="diff-panel" id="diffA"></div>
+    <div class="diff-panel" id="diffB"></div>
+  </div>
+  <div class="subbtns"><button onclick="diffHint()">💡 ヒント</button></div>
+</section>
+
+<!-- おわり -->
+<section id="result" class="screen">
+  <div class="result">
+    <div class="big" id="resIcon">🎉</div>
+    <h2 id="resTitle">よくできました！</h2>
+    <p id="resText"></p>
+  </div>
+  <div class="actions">
+    <button class="primary" id="resAgain">もういちど</button>
+    <button class="secondary" onclick="goHome()">ほかの ゲームへ</button>
+  </div>
+</section>
+
+<div class="feedback" id="feedback"><div id="feedbackBox"></div></div>
+
+<script>
+// ---------- 設定 ----------
+// 保存できない環境(プライベートモード等)でも動くように try で囲む
+let settings = { level: 'easy', sound: 'on' };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('noutore-settings') || '{}')); } catch (e) {}
+function saveSettings() { try { localStorage.setItem('noutore-settings', JSON.stringify(settings)); } catch (e) {} }
+function setupToggle(id, key) {
+  const el = document.getElementById(id);
+  el.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === settings[key]);
+    b.onclick = () => {
+      settings[key] = b.dataset.v;
+      saveSettings();
+      el.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    };
+  });
+}
+setupToggle('levelToggle', 'level');
+setupToggle('soundToggle', 'sound');
+const easy = () => settings.level === 'easy';
+
+// ---------- 共通 ----------
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  window.scrollTo(0, 0);
+}
+let timer = null;
+function goHome() { clearInterval(timer); show('home'); }
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = arr => arr[rand(0, arr.length - 1)];
+const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = rand(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+let audioCtx;
+function getAudio() {
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state !== 'running') audioCtx.resume();
+  return audioCtx;
+}
+// iPad は「画面をさわった瞬間」にしか音を出す準備ができないので、最初のタッチで準備しておく
+['touchend', 'click'].forEach(ev => document.addEventListener(ev, () => { try { getAudio(); } catch (e) {} }, { passive: true }));
+// iPad でボタンを押したときの「へこむ」見た目を有効にする
+document.addEventListener('touchstart', () => {}, { passive: true });
+
+function beep(type) {
+  if (settings.sound !== 'on') return;
+  try {
+    getAudio();
+    const notes = type === 'ok' ? [784, 1047] : type === 'clear' ? [523, 659, 784, 1047] : [330];
+    notes.forEach((f, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      const t = audioCtx.currentTime + i * 0.13;
+      g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + 0.32);
+    });
+  } catch (e) {}
+}
+
+function feedback(ok, sub, ms = 1100) {
+  const box = document.getElementById('feedbackBox');
+  box.innerHTML = ok
+    ? `<span class="ok">⭕ せいかい！</span>${sub ? `<small>${sub}</small>` : ''}`
+    : `<span class="ng">おしい！</span>${sub ? `<small>${sub}</small>` : ''}`;
+  const fb = document.getElementById('feedback');
+  fb.classList.add('show');
+  beep(ok ? 'ok' : 'ng');
+  return new Promise(r => setTimeout(() => { fb.classList.remove('show'); r(); }, ms));
+}
+
+function showResult(icon, title, text, again) {
+  beep('clear');
+  document.getElementById('resIcon').textContent = icon;
+  document.getElementById('resTitle').textContent = title;
+  document.getElementById('resText').innerHTML = text;
+  document.getElementById('resAgain').onclick = again;
+  show('result');
+}
+
+function praise(score, total) {
+  const r = score / total;
+  if (r === 1) return ['🏆', 'ぜんもん せいかい！すばらしい！'];
+  if (r >= 0.7) return ['🎉', 'よくできました！'];
+  if (r >= 0.4) return ['😊', 'がんばりました！'];
+  return ['🌱', 'おつかれさまでした！'];
+}
+
+function shakeEl(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+// ---------- クイズ形式の共通処理 ----------
+// opts: { qClass: 問題欄の見た目, cClass: 選択肢の見た目, again: もういちど で呼ぶ関数 }
+let quiz = null;
+function runQuiz(title, questions, opts) {
+  quiz = { questions, i: 0, score: 0, again: opts.again, locked: false };
+  document.getElementById('quizTitle').textContent = title;
+  document.getElementById('quizQ').className = 'question ' + (opts.qClass || '');
+  document.getElementById('quizChoices').className = 'choices ' + (opts.cClass || '');
+  show('quiz');
+  renderQuiz();
+}
+function renderQuiz() {
+  const q = quiz.questions[quiz.i];
+  document.getElementById('quizProgress').textContent = `${quiz.i + 1} / ${quiz.questions.length} もんめ`;
+  document.getElementById('quizQ').innerHTML = q.text;
+  const box = document.getElementById('quizChoices');
+  box.innerHTML = '';
+  quiz.locked = false;
+  (q.fixed ? q.choices : shuffle(q.choices)).forEach(c => {
+    const b = document.createElement('button');
+    b.dataset.v = c;
+    if (q.render) b.innerHTML = q.render(c); else b.textContent = c;
+    b.onclick = () => answerQuiz(b, c);
+    box.appendChild(b);
+  });
+}
+async function answerQuiz(btn, c) {
+  if (quiz.locked) return;
+  quiz.locked = true;
+  const q = quiz.questions[quiz.i];
+  const ok = String(c) === String(q.answer);
+  document.querySelectorAll('#quizChoices button').forEach(b => {
+    if (b.dataset.v === String(q.answer)) b.classList.add('correct');
+    else if (b === btn) b.classList.add('wrong');
+  });
+  if (ok) quiz.score++;
+  await feedback(ok, ok ? '' : `こたえは「${q.answer}」`, ok ? 1000 : 1800);
+  quiz.i++;
+  if (quiz.i < quiz.questions.length) renderQuiz();
+  else {
+    const [icon, title] = praise(quiz.score, quiz.questions.length);
+    showResult(icon, title, `${quiz.questions.length}もん ちゅう <b>${quiz.score}もん</b> せいかい`, quiz.again);
+  }
+}
+
+// ---------- 計算 ----------
+function makeCalc() {
+  let a, b, op, ans;
+  if (easy()) {
+    op = Math.random() < 0.7 ? '+' : '−';
+    if (op === '+') { a = rand(1, 9); b = rand(1, 9); ans = a + b; }
+    else { a = rand(5, 18); b = rand(1, Math.min(9, a - 1)); ans = a - b; }
+  } else {
+    op = Math.random() < 0.6 ? '+' : '−';
+    if (op === '+') { a = rand(10, 49); b = rand(2, 9 + (Math.random() < .4 ? 30 : 0)); ans = a + b; }
+    else { a = rand(20, 99); b = rand(2, 29); ans = a - b; }
+  }
+  const set = new Set([ans]);
+  while (set.size < 4) {
+    const d = ans + rand(-5, 5);
+    if (d >= 0 && d !== ans) set.add(d);
+  }
+  return { text: `${a} ${op} ${b} = <span class="blank">?</span>`, answer: ans, choices: [...set] };
+}
+function startCalc() {
+  runQuiz('けいさん', Array.from({ length: 10 }, makeCalc), { again: startCalc });
+}
+
+// ---------- ことわざ ----------
+const KOTOWAZA = [
+  ['猿も木から', '', '落ちる', ['登る', '飛ぶ', '眠る']],
+  ['石の上にも', '', '三年', ['一日', '十年', '百年']],
+  ['犬も歩けば', 'に当たる', '棒', ['石', '人', '木']],
+  ['花より', '', '団子', ['お茶', '月', '餅']],
+  ['急がば', '', '回れ', ['走れ', '止まれ', '進め']],
+  ['猫に', '', '小判', ['鰹節', '真珠', '鈴']],
+  ['早起きは', 'の徳', '三文', ['百円', '一両', '十文']],
+  ['七転び', '', '八起き', ['九起き', '七起き', '十起き']],
+  ['笑う門には', '来たる', '福', ['春', '鬼', '客']],
+  ['塵も積もれば', 'となる', '山', ['川', '海', '雲']],
+  ['豚に', '', '真珠', ['小判', '念仏', '宝石']],
+  ['雨降って', '固まる', '地', ['雪', '泥', '石']],
+  ['備えあれば', 'なし', '憂い', ['悔い', '迷い', '恐れ']],
+  ['能ある鷹は', 'を隠す', '爪', ['羽', '目', '嘴']],
+  ['桃栗三年', '八年', '柿', ['梨', '栗', '梅']],
+  ['灯台', '暗し', '下', ['上', '横', '夜']],
+  ['馬の耳に', '', '念仏', ['真珠', '小判', '風鈴']],
+  ['二兎を追う者は', 'をも得ず', '一兎', ['一羽', '一匹', '一頭']],
+  ['転ばぬ先の', '', '杖', ['傘', '靴', '手']],
+  ['案ずるより', 'が易し', '産むが', ['動くが', '寝るが', '言うが']],
+  ['時は', 'なり', '金', ['命', '銀', '宝']],
+  ['住めば', '', '都', ['家', '城', '庭']],
+];
+function startKoto() {
+  const n = easy() ? 5 : 10;
+  const qs = shuffle(KOTOWAZA).slice(0, n).map(([pre, post, ans, wrong]) => {
+    const choices = easy() ? [ans, wrong[0]] : [ans, ...wrong]; // やさしい は 2択
+    return { text: `<div>${pre}<span class="blank">？</span>${post}</div>`, answer: ans, choices };
+  });
+  runQuiz('ことわざ あなうめ', qs, { qClass: 'kotowaza', cClass: 'words', again: startKoto });
+}
+
+// ---------- 後出しじゃんけん ----------
+// 0:グー 1:チョキ 2:パー
+const HANDS = ['✊ グー', '✌️ チョキ', '✋ パー'];
+const WINNER_OF = [2, 0, 1]; // その手に勝つ手(グー←パー、チョキ←グー、パー←チョキ)
+const LOSER_OF = [1, 2, 0];  // その手に負ける手
+function makeJanken() {
+  const h = rand(0, 2);
+  // やさしい は「かって」だけ。ふつう は「まけて」「あいこ」もまざる
+  const mode = easy() ? 'win' : pick(['win', 'win', 'lose', 'lose', 'draw']);
+  const ans = mode === 'win' ? WINNER_OF[h] : mode === 'lose' ? LOSER_OF[h] : h;
+  const order = { win: 'かって', lose: 'まけて', draw: 'あいこに して' }[mode];
+  return {
+    text: `<div class="q-sub">あいては</div><div class="jk-hand">${HANDS[h].split(' ')[0]}</div>`
+        + `<div><span class="order-${mode}">${order}</span> ください！</div>`,
+    answer: HANDS[ans], choices: HANDS, fixed: true,
+    render: c => { const [e, name] = c.split(' '); return `<span class="jk-btn">${e}</span>${name}`; },
+  };
+}
+function startJanken() {
+  runQuiz('あとだしじゃんけん', Array.from({ length: 10 }, makeJanken), { qClass: 'janken', cClass: 'three', again: startJanken });
+}
+
+// ---------- ことばの辞書(しりとり・ならべかえ で使う) ----------
+// [よみ, 絵, なかま]  た=たべもの い=いきもの も=どうぐ・のりもの
+const CAT = { た: 'たべもの', い: 'いきもの', も: 'どうぐ・のりもの' };
+const WORDS = [
+  ['りんご','🍎','た'],['いちご','🍓','た'],['すいか','🍉','た'],['ばなな','🍌','た'],['ぶどう','🍇','た'],
+  ['もも','🍑','た'],['なす','🍆','た'],['とまと','🍅','た'],['きゅうり','🥒','た'],['たまご','🥚','た'],
+  ['おにぎり','🍙','た'],['すし','🍣','た'],['てんぷら','🍤','た'],['だんご','🍡','た'],['くり','🌰','た'],
+  ['こめ','🌾','た'],['きのこ','🍄','た'],['さつまいも','🍠','た'],['かぼちゃ','🎃','た'],['なし','🍐','た'],
+  ['ぎょうざ','🥟','た'],['けーき','🍰','た'],['しお','🧂','た'],['ごま','','た'],['ごぼう','','た'],
+  ['とうふ','','た'],['うめぼし','','た'],['しいたけ','','た'],['みそしる','','た'],['ちくわ','','た'],
+  ['わさび','','た'],['まめ','🫘','た'],['いも','🥔','た'],['もち','','た'],['のり','','た'],
+  ['ぱん','🍞','た'],['みかん','🍊','た'],['ごはん','🍚','た'],['れもん','🍋','た'],['めろん','🍈','た'],
+  ['ちーず','🧀','た'],['ぴざ','🍕','た'],['くっきー','🍪','た'],['あめ','🍬','た'],['せんべい','🍘','た'],
+  ['はちみつ','🍯','た'],['おちゃ','🍵','た'],['えだまめ','','た'],['たこやき','','た'],['とうもろこし','🌽','た'],
+  ['にんじん','🥕','た'],['ねぎ','','た'],['かき','','た'],['やきいも','🍠','た'],['うどん','','た'],
+  ['ねこ','🐱','い'],['いぬ','🐶','い'],['うさぎ','🐰','い'],['さる','🐒','い'],['うま','🐴','い'],
+  ['たぬき','🦝','い'],['きつね','🦊','い'],['ねずみ','🐭','い'],['くま','🐻','い'],['めだか','','い'],
+  ['かめ','🐢','い'],['かえる','🐸','い'],['ひよこ','🐤','い'],['こい','','い'],['いか','🦑','い'],
+  ['かに','🦀','い'],['にわとり','🐔','い'],['りす','🐿️','い'],['すずめ','🐦','い'],['とら','🐯','い'],
+  ['らくだ','🐫','い'],['うし','🐮','い'],['しか','🦌','い'],['かば','🦛','い'],['たこ','🐙','い'],
+  ['こあら','🐨','い'],['こうもり','🦇','い'],['しまうま','🦓','い'],['へび','🐍','い'],['ちょう','🦋','い'],
+  ['あひる','🦆','い'],['いのしし','🐗','い'],['ぞう','🐘','い'],['あり','🐜','い'],['かたつむり','🐌','い'],
+  ['ごりら','🦍','い'],['ぶた','🐷','い'],['ひつじ','🐑','い'],['やぎ','🐐','い'],['いるか','🐬','い'],
+  ['くじら','🐳','い'],['さめ','🦈','い'],['はち','🐝','い'],['てんとうむし','🐞','い'],['ふくろう','🦉','い'],
+  ['からす','','い'],['つる','','い'],['わに','🐊','い'],['おおかみ','🐺','い'],['とんぼ','','い'],
+  ['せみ','','い'],['ばった','🦗','い'],['はと','🕊️','い'],['くじゃく','🦚','い'],['ぱんだ','🐼','い'],
+  ['だちょう','','い'],['ろば','','い'],['めじろ','','い'],['むささび','','い'],['ぺんぎん','🐧','い'],
+  ['らいおん','🦁','い'],['きりん','🦒','い'],
+  ['かさ','☂️','も'],['めがね','👓','も'],['くつ','👟','も'],['えんぴつ','✏️','も'],['はさみ','✂️','も'],
+  ['てがみ','✉️','も'],['すず','🔔','も'],['とけい','⏰','も'],['いす','🪑','も'],['うちわ','','も'],
+  ['かがみ','🪞','も'],['たいこ','🥁','も'],['こま','','も'],['まくら','','も'],['らっぱ','🎺','も'],
+  ['ほうき','🧹','も'],['きもの','👘','も'],['はし','🥢','も'],['じてんしゃ','🚲','も'],['でんわ','☎️','も'],
+  ['ろうそく','🕯️','も'],['くし','','も'],['りゅっく','🎒','も'],['くるま','🚗','も'],['こたつ','','も'],
+  ['つくえ','','も'],['けしごむ','','も'],['むしめがね','🔍','も'],['ふえ','','も'],['ぼうし','👒','も'],
+  ['かぎ','🔑','も'],['ぎたー','🎸','も'],['せんす','','も'],['たんす','','も'],['ふね','🚢','も'],
+  ['ひこうき','✈️','も'],['でんしゃ','🚃','も'],['ばす','🚌','も'],['たおる','','も'],['つみき','','も'],
+  ['まど','','も'],['てれび','📺','も'],['らじお','📻','も'],['おけ','','も'],['こけし','','も'],
+  ['なべ','','も'],['だるま','','も'],['じしゃく','🧲','も'],['ねくたい','👔','も'],['ゆびわ','💍','も'],
+  ['ほうちょう','🔪','も'],['さいふ','👛','も'],['ほん','📕','も'],['かばん','👜','も'],['ふうせん','🎈','も'],
+  ['ちょうちん','🏮','も'],['そろばん','🧮','も'],
+];
+const wordLabel = w => (w[1] ? w[1] + ' ' : '') + w[0];
+
+// ---------- しりとり(なかま しばり) ----------
+const SMALL = { ぁ:'あ', ぃ:'い', ぅ:'う', ぇ:'え', ぉ:'お', ゃ:'や', ゅ:'ゆ', ょ:'よ', っ:'つ' };
+function lastKana(r) { const s = r.replace(/ー+$/, ''); const c = s[s.length - 1]; return SMALL[c] || c; }
+function makeShiritori(n) {
+  const k = easy() ? 2 : 4;
+  const pool = WORDS.filter(w => lastKana(w[0]) !== 'ん'); // 「ん」で終わる言葉は使わない
+  const used = new Set();
+  const qs = [];
+  let prev = pick(pool);
+  used.add(prev[0]);
+  let guard = 0;
+  while (qs.length < n && guard++ < 500) {
+    const head = lastKana(prev[0]);
+    const cands = pool.filter(w => w[0][0] === head && !used.has(w[0]));
+    if (!cands.length) { prev = pick(pool); continue; } // つながらない時は別の言葉から
+    const ans = pick(cands);
+    const cat = ans[2];
+    // まちがい: 「頭の文字はあっているが なかまが違う」と「なかまは同じだが 頭の文字が違う」
+    const wrongHead = shuffle(pool.filter(w => w[0][0] === head && w[2] !== cat));
+    const wrongCat = shuffle(pool.filter(w => w[0][0] !== head && w[2] === cat));
+    const wrongs = [];
+    if (wrongHead.length) wrongs.push(wrongHead[0]);
+    for (const w of wrongCat) { if (wrongs.length >= k - 1) break; wrongs.push(w); }
+    const choices = [ans, ...wrongs.slice(0, k - 1)].map(wordLabel);
+    const headText = easy() ? `「<span class="hl">${head}</span>」から はじまる` : `しりとりで つながる`;
+    qs.push({
+      text: `<div class="sh-prev"><span class="q-sub">まえの ことば</span><br><b>${wordLabel(prev)}</b></div>`
+          + `<div>${headText}<br><span class="hl">${CAT[cat]}</span> は どれ？</div>`,
+      answer: wordLabel(ans), choices,
+    });
+    used.add(ans[0]);
+    prev = ans;
+  }
+  return qs;
+}
+function startShiritori() {
+  runQuiz('しりとり', makeShiritori(easy() ? 5 : 10), { qClass: 'shiri', cClass: 'words', again: startShiritori });
+}
+
+// ---------- 文字ならべかえ ----------
+let sortG = null;
+function startSort() {
+  const ok = w => w[1] && !/[ぁぃぅぇぉゃゅょっー]/.test(w[0]);
+  const list = WORDS.filter(w => ok(w) && (easy() ? w[0].length === 3 : w[0].length >= 4 && w[0].length <= 5));
+  sortG = { words: shuffle(list).slice(0, 5), i: 0, score: 0, picked: [], busy: false };
+  show('sort');
+  renderSort();
+}
+function renderSort() {
+  const w = sortG.words[sortG.i];
+  const chars = [...w[0]];
+  let tiles;
+  do { tiles = shuffle(chars); } while (tiles.join('') === w[0] && new Set(chars).size > 1);
+  sortG.tiles = tiles;
+  sortG.picked = [];
+  sortG.busy = false;
+  document.getElementById('sortProgress').textContent = `${sortG.i + 1} / ${sortG.words.length} もんめ`;
+  document.getElementById('sortPic').textContent = w[1];
+  document.getElementById('sortCat').textContent = `ヒント：${CAT[w[2]]}`;
+  const box = document.getElementById('sortTiles');
+  box.innerHTML = '';
+  tiles.forEach((c, idx) => {
+    const b = document.createElement('button');
+    b.textContent = c;
+    b.onclick = () => sortTap(idx);
+    box.appendChild(b);
+  });
+  drawSlots();
+}
+function drawSlots() {
+  const w = sortG.words[sortG.i][0];
+  const box = document.getElementById('sortSlots');
+  box.innerHTML = '';
+  for (let i = 0; i < w.length; i++) {
+    const d = document.createElement('div');
+    const p = sortG.picked[i];
+    d.className = 'slot' + (p !== undefined ? ' filled' : '');
+    d.textContent = p !== undefined ? sortG.tiles[p] : '';
+    box.appendChild(d);
+  }
+  document.querySelectorAll('#sortTiles button').forEach((b, idx) => b.disabled = sortG.picked.includes(idx));
+}
+async function sortTap(idx) {
+  if (sortG.busy || sortG.picked.includes(idx)) return;
+  sortG.picked.push(idx);
+  drawSlots();
+  const w = sortG.words[sortG.i][0];
+  if (sortG.picked.length < w.length) return;
+  sortG.busy = true;
+  const made = sortG.picked.map(p => sortG.tiles[p]).join('');
+  if (made === w) {
+    sortG.score++;
+    await feedback(true, w);
+    sortNext();
+  } else {
+    await feedback(false, 'もういちど やってみよう', 1200);
+    sortG.picked = []; sortG.busy = false; drawSlots();
+  }
+}
+function sortUndo() { if (!sortG.busy) { sortG.picked.pop(); drawSlots(); } }
+async function sortGiveUp() {
+  if (sortG.busy) return;
+  sortG.busy = true;
+  const w = sortG.words[sortG.i][0];
+  sortG.picked = [];
+  // こたえの順番にマスを埋めて見せる
+  const remain = sortG.tiles.map((c, i) => i);
+  for (const c of w) { const j = remain.findIndex(i => sortG.tiles[i] === c); sortG.picked.push(remain.splice(j, 1)[0]); }
+  drawSlots();
+  await feedback(false, `こたえは「${w}」`, 2000);
+  sortNext();
+}
+function sortNext() {
+  sortG.i++;
+  if (sortG.i < sortG.words.length) renderSort();
+  else {
+    const [icon, title] = praise(sortG.score, sortG.words.length);
+    showResult(icon, title, `${sortG.words.length}もん ちゅう <b>${sortG.score}もん</b> せいかい`, startSort);
+  }
+}
+
+// ---------- 間違い探し ----------
+const SCENES = [
+  ['🍎','🍊','🍌','🍇','🍓','🍑','🍐','🍉'],
+  ['🐶','🐱','🐰','🐻','🐼','🐸','🐵','🐔'],
+  ['🌸','🌻','🌷','🍀','🌹','🌼','🍁','🌵'],
+  ['🚗','🚲','🚌','🚃','🚢','🚕','🚒','🚜'],
+  ['🍙','🍣','🍡','🍵','🍘','🥚','🍤','🍜'],
+];
+let diffG = null;
+function startDiff() {
+  diffG = { round: 0, rounds: 3, hints: 0 };
+  show('diff');
+  newDiffRound();
+}
+function newDiffRound() {
+  const size = easy() ? 3 : 4;
+  const nDiff = easy() ? 2 : 3;
+  const set = pick(SCENES);
+  const a = Array.from({ length: size * size }, () => pick(set));
+  const b = [...a];
+  const spots = shuffle(a.map((_, i) => i)).slice(0, nDiff);
+  spots.forEach(i => { b[i] = pick(set.filter(e => e !== a[i])); });
+  diffG.spots = new Set(spots);
+  diffG.found = new Set();
+  diffG.busy = false;
+  document.getElementById('diffProgress').textContent = `${diffG.round + 1} / ${diffG.rounds} もんめ`;
+  [['diffA', a], ['diffB', b]].forEach(([id, arr]) => {
+    const p = document.getElementById(id);
+    p.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+    p.innerHTML = '';
+    arr.forEach((e, i) => {
+      const btn = document.createElement('button');
+      btn.textContent = e;
+      btn.onclick = () => diffTap(i, btn);
+      p.appendChild(btn);
+    });
+  });
+  updateDiff();
+}
+function diffCells(i) { return ['diffA', 'diffB'].map(id => document.getElementById(id).children[i]); }
+function updateDiff() { document.getElementById('diffLeft').textContent = diffG.spots.size - diffG.found.size; }
+async function diffTap(i, btn) {
+  if (diffG.busy || diffG.found.has(i)) return;
+  if (!diffG.spots.has(i)) { shakeEl(btn); return; }
+  diffG.found.add(i);
+  diffCells(i).forEach(c => c.classList.add('found'));
+  updateDiff();
+  beep('ok');
+  if (diffG.found.size === diffG.spots.size) {
+    diffG.busy = true;
+    await feedback(true, 'ぜんぶ みつけました', 1300);
+    diffG.round++;
+    if (diffG.round < diffG.rounds) newDiffRound();
+    else showResult('🎉', 'よく みつけました！', `${diffG.rounds}もん クリア` + (diffG.hints ? `（ヒント ${diffG.hints}かい）` : ''), startDiff);
+  }
+}
+function diffHint() {
+  if (diffG.busy) return;
+  const rest = [...diffG.spots].filter(i => !diffG.found.has(i));
+  if (!rest.length) return;
+  diffG.hints++;
+  diffCells(rest[0]).forEach(c => { c.classList.remove('hint'); void c.offsetWidth; c.classList.add('hint'); });
+}
+
+// ---------- 神経衰弱 ----------
+const PICS = ['🍎', '🌸', '🐟', '🍙', '🐱', '🌻', '🍵', '🐶', '🍊', '⛄'];
+let mem = null;
+function startMemory() {
+  const pairs = easy() ? 3 : 6;
+  const cols = easy() ? 3 : 4;
+  const deck = shuffle(shuffle(PICS).slice(0, pairs).flatMap(p => [p, p]));
+  mem = { deck, open: [], found: 0, pairs, tries: 0, lock: false };
+  const grid = document.getElementById('memCards');
+  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  grid.style.maxWidth = easy() ? '520px' : '640px';
+  grid.style.margin = '10px auto 0';
+  grid.innerHTML = '';
+  deck.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.textContent = '？';
+    b.onclick = () => flip(b, i);
+    grid.appendChild(b);
+  });
+  updateMem();
+  show('memory');
+}
+function updateMem() {
+  document.getElementById('memProgress').textContent = `みつけた ${mem.found} / ${mem.pairs}`;
+}
+function flip(btn, i) {
+  if (mem.lock || btn.classList.contains('open') || btn.classList.contains('done')) return;
+  btn.classList.add('open');
+  btn.textContent = mem.deck[i];
+  mem.open.push([btn, i]);
+  if (mem.open.length < 2) return;
+  mem.tries++;
+  mem.lock = true;
+  const [[b1, i1], [b2, i2]] = mem.open;
+  if (mem.deck[i1] === mem.deck[i2]) {
+    setTimeout(() => {
+      b1.classList.replace('open', 'done'); b2.classList.replace('open', 'done');
+      mem.found++; mem.open = []; mem.lock = false; updateMem(); beep('ok');
+      if (mem.found === mem.pairs) {
+        setTimeout(() => showResult('🎉', 'ぜんぶ みつけました！', `${mem.tries}かい めくって クリア`, startMemory), 600);
+      }
+    }, 400);
+  } else {
+    // 見て覚えられるよう、少し長めに表示してから戻す
+    setTimeout(() => {
+      [b1, b2].forEach(b => { b.classList.remove('open'); b.textContent = '？'; });
+      mem.open = []; mem.lock = false;
+    }, 1500);
+  }
+}
+
+// ---------- 数字タッチ ----------
+let num = null;
+function startNums() {
+  const size = easy() ? 3 : 4;
+  const max = size * size;
+  num = { next: 1, max, start: Date.now() };
+  const grid = document.getElementById('numGrid');
+  grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+  grid.style.maxWidth = easy() ? '480px' : '600px';
+  grid.style.margin = '10px auto 0';
+  grid.innerHTML = '';
+  shuffle(Array.from({ length: max }, (_, i) => i + 1)).forEach(n => {
+    const b = document.createElement('button');
+    b.textContent = n;
+    b.onclick = () => tapNum(b, n);
+    grid.appendChild(b);
+  });
+  document.getElementById('numNext').textContent = 1;
+  clearInterval(timer);
+  const tick = () => document.getElementById('numTime').textContent = `⏱ ${Math.floor((Date.now() - num.start) / 1000)}びょう`;
+  tick(); timer = setInterval(tick, 500);
+  show('nums');
+}
+function tapNum(btn, n) {
+  if (btn.classList.contains('done')) return;
+  if (n !== num.next) { shakeEl(btn); return; }
+  btn.classList.add('done');
+  beep('ok');
+  num.next++;
+  if (num.next > num.max) {
+    clearInterval(timer);
+    const sec = Math.floor((Date.now() - num.start) / 1000);
+    setTimeout(() => showResult('🎉', 'クリア！', `${sec}びょう でした`, startNums), 400);
+  } else {
+    document.getElementById('numNext').textContent = num.next;
+  }
+}
+
+// ---------- オフライン対応(インターネットのページとして開いたときだけ) ----------
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
