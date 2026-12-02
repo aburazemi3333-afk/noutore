@@ -1,9 +1,11 @@
 // 一度ひらけば、インターネットがなくても遊べるようにするための仕組み。
 // index.html を書きかえたら、下の VERSION の数字を1つ上げてください(iPad 側も新しくなります)。
-const VERSION = 'noutore-v1';
+const VERSION = 'noutore-v4';
 const FILES = [
   './',
   './index.html',
+  './print.html',
+  './quizdata.js',
   './manifest.webmanifest',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',

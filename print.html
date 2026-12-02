@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プリント問題メーカー｜のうトレ ひろば</title>
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+  :root {
+    --bg: #f6f1e7; --card: #fff; --ink: #2b2b2b; --sub: #6b6157; --line: #e3d7c3;
+    --accent: #e8743b; --blue: #3a78c9; --green: #2f9e5b; --warn: #b5562a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "BIZ UDPGothic", "Hiragino Maru Gothic ProN", "Meiryo", sans-serif;
+    font-size: 17px; line-height: 1.6;
+  }
+  a { color: var(--blue); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 20px 16px 60px; }
+  header.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 28px; margin: 0; color: var(--accent); }
+  .step { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 16px 18px; margin-top: 16px; }
+  .step h2 { font-size: 20px; margin: 0 0 10px; }
+  .step h2 .num {
+    display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff;
+    align-items: center; justify-content: center; margin-right: 8px; font-size: 18px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { position: relative; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span {
+    display: inline-block; padding: 9px 14px; border: 2px solid var(--line); border-radius: 999px;
+    background: #fff; cursor: pointer; user-select: none;
+  }
+  .chip input:checked + span { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .chip input:disabled + span { opacity: .35; cursor: not-allowed; }
+  .chip input:focus-visible + span { outline: 3px solid #f2b632; }
+  .hint { color: var(--sub); font-size: 14px; margin: 6px 0 0; }
+  .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
+  .row label.l { font-weight: bold; min-width: 5em; }
+  input[type=text], input[type=password], select {
+    font: inherit; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; background: #fff;
+  }
+  .btn {
+    font: inherit; font-weight: bold; border: none; border-radius: 12px; padding: 12px 22px; cursor: pointer;
+    background: #ddd; box-shadow: 0 3px 0 rgba(0,0,0,.15);
+  }
+  .btn.primary { background: var(--accent); color: #fff; font-size: 20px; padding: 14px 30px; }
+  .btn.blue { background: var(--blue); color: #fff; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+  .msg { margin-top: 10px; color: var(--warn); font-weight: bold; }
+  details.ai summary { cursor: pointer; font-weight: bold; font-size: 18px; }
+  .ai-note { background: #fff6e6; border: 2px solid #f2d39b; border-radius: 12px; padding: 10px 14px; font-size: 15px; margin: 10px 0; }
+  .ai-list { max-height: 280px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; margin-top: 10px; }
+  .ai-list table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  .ai-list td, .ai-list th { border-bottom: 1px solid #eee; padding: 4px 8px; text-align: left; }
+
+  /* ===== プリント(A4) ===== */
+  #sheets { margin-top: 24px; }
+  .sheet {
+    width: 210mm; min-height: 297mm; margin: 0 auto 20px; background: #fff; padding: 14mm 15mm;
+    box-shadow: 0 2px 12px rgba(0,0,0,.15); color: #000;
+    font-family: "BIZ UDPGothic", "BIZ UDGothic", "Meiryo", sans-serif; font-size: 15pt; line-height: 1.55;
+  }
+  .sheet-head { border-bottom: 3px solid #000; padding-bottom: 6px; margin-bottom: 10px; }
+  .sheet-title { font-size: 22pt; font-weight: bold; margin: 0; }
+  .sheet-sub { display: flex; justify-content: space-between; font-size: 13pt; margin-top: 6px; gap: 10px; flex-wrap: wrap; }
+  .namebox { border-bottom: 1.5px solid #000; display: inline-block; min-width: 11em; }
+  .q, .ans { zoom: var(--qz, 1); } /* 「文字の大きさ」で問題と答えを拡大・縮小 */
+  .q { break-inside: avoid; page-break-inside: avoid; margin: 0 0 7mm; }
+  .q-head { display: flex; gap: 10px; align-items: baseline; margin-bottom: 4px; }
+  .q-no {
+    flex: none; display: inline-flex; align-items: center; justify-content: center;
+    min-width: 2.4em; height: 1.6em; border: 2px solid #000; border-radius: 8px; font-weight: bold; font-size: 13pt;
+  }
+  .q-ins { font-size: 12.5pt; color: #333; }
+  .q-text { font-size: 15pt; font-weight: bold; margin: 2px 0 6px 2px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 4px 28px; padding-left: 10px; }
+  .opts div { min-width: 40%; }
+  .match { display: grid; grid-template-columns: 1.5fr auto 22mm auto 1fr; row-gap: 5mm; align-items: center; padding: 2mm 4mm; }
+  .match .mh { font-size: 11pt; color: #555; text-align: center; }
+  .match .ml { text-align: right; padding-right: 3mm; }
+  .match .mr { text-align: left; padding-left: 3mm; }
+  .dot { font-size: 13pt; }
+  .fill-line { margin: 2px 0 4px 10px; }
+  .bank { border: 2px dashed #555; border-radius: 8px; padding: 4px 12px; margin: 6px 0 0 10px; font-size: 13.5pt; }
+  .boxes { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0 0 10px; }
+  .box {
+    width: 11mm; height: 11mm; border: 1.5px solid #000; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 15pt; font-weight: bold;
+  }
+  .box.gap { border: none; width: 5mm; }
+  .tiles { display: flex; gap: 8px; margin: 4px 0 6px 10px; flex-wrap: wrap; }
+  .tiles span { border: 2px solid #000; border-radius: 50%; width: 11mm; height: 11mm; display: inline-flex; align-items: center; justify-content: center; font-weight: bold; }
+  .ord { padding-left: 10px; }
+  .ord div { margin: 2px 0; }
+  .answer-sheet .ans { margin: 0 0 3mm; break-inside: avoid; }
+  .answer-sheet .ans b { display: inline-block; min-width: 3.2em; }
+  .ai-flag { font-size: 10.5pt; color: #8a4b1f; }
+
+  @page { size: A4; margin: 13mm 15mm; }
+  @media print {
+    body { background: #fff; }
+    .no-print { display: none !important; }
+    .wrap { max-width: none; padding: 0; }
+    #sheets { margin: 0; }
+    .sheet { box-shadow: none; margin: 0; padding: 0; width: auto; min-height: 0; page-break-after: always; break-after: page; }
+    .sheet:last-child { page-break-after: auto; break-after: auto; }
+  }
+  @media screen and (max-width: 840px) {
+    .sheet { width: 100%; min-height: 0; padding: 18px; font-size: 14pt; }
+  }
+  /* スマホ: 画面の見本を せまい幅に合わせる(印刷すると A4 で きれいに並ぶ) */
+  .phone-note { display: none; }
+  @media screen and (max-width: 600px) {
+    body { font-size: 16px; }
+    h1 { font-size: 23px; }
+    .wrap { padding: 14px 10px 110px; }
+    .step { padding: 12px; }
+    .row { gap: 10px 14px; }
+    .sheet { padding: 12px; font-size: 12pt; }
+    .sheet-title { font-size: 17pt; }
+    .match { grid-template-columns: 1.3fr auto 5mm auto 1fr; column-gap: 4px; padding: 0; }
+    .opts div { min-width: 100%; }
+    .box, .tiles span { width: 8.5mm; height: 8.5mm; font-size: 12pt; }
+    .phone-note { display: block; }
+    /* 「問題をつくる」を いつも画面の下に */
+    .actions.main {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; margin: 0; padding: 10px 12px;
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      background: rgba(246, 241, 231, .96); box-shadow: 0 -2px 10px rgba(0,0,0,.12); justify-content: center;
+    }
+    .actions.main .btn { padding: 12px 14px; font-size: 16px; }
+    .actions.main .btn.primary { font-size: 18px; flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="no-print">
+    <header class="top">
+      <h1>🖨 プリント問題メーカー</h1>
+      <a href="index.html">◀ ゲームにもどる</a>
+    </header>
+    <p class="hint">お年寄りに紙で配る問題を作ります。テーマ・形式・数をえらんで「問題をつくる」を押してください。押すたびに ちがう問題になります。</p>
+
+    <section class="step">
+      <h2><span class="num">1</span>テーマ（いくつでも）</h2>
+      <div class="chips" id="themeChips"></div>
+    </section>
+
+    <section class="step">
+      <h2><span class="num">2</span>問題の形式（いくつでも）</h2>
+      <div class="chips" id="formatChips"></div>
+      <p class="hint">えらんだテーマで作れない形式は うすく表示されます。複数えらぶと まぜて出題します。</p>
+    </section>
+
+    <section class="step">
+      <h2><span class="num">3</span>問題の数・むずかしさ</h2>
+      <div class="row">
+        <label class="l" for="count">問題の数</label>
+        <select id="count">
+          <option value="5">5問</option>
+          <option value="8" selected>8問</option>
+          <option value="10">10問</option>
+          <option value="15">15問</option>
+          <option value="20">20問</option>
+        </select>
+        <label class="l" for="level">むずかしさ</label>
+        <select id="level">
+          <option value="easy">やさしい</option>
+          <option value="normal" selected>ふつう</option>
+          <option value="hard">むずかしい</option>
+        </select>
+        <label class="l" for="fontSize">文字の大きさ</label>
+        <select id="fontSize">
+          <option value="0.85">小さめ</option>
+          <option value="1" selected>ふつう</option>
+          <option value="1.2">大きめ</option>
+          <option value="1.4">とても大きい</option>
+        </select>
+      </div>
+      <p class="hint">やさしい＝選択肢3つ・線つなぎ4組・ことばのヒントあり ／ むずかしい＝選択肢4つ・線つなぎ6組・ヒントなし</p>
+    </section>
+
+    <section class="step">
+      <h2><span class="num">4</span>出力のしかた</h2>
+      <div class="row">
+        <label class="chip"><input type="radio" name="out" value="view" checked><span>画面で確認する</span></label>
+        <label class="chip"><input type="radio" name="out" value="print"><span>すぐ印刷する</span></label>
+        <label class="chip"><input type="radio" name="out" value="pdf"><span>PDFで保存する</span></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label class="l" for="title">タイトル</label>
+        <input type="text" id="title" value="脳トレ プリント" size="24">
+        <label class="chip"><input type="checkbox" id="withAnswer" checked><span>こたえのページをつける</span></label>
+      </div>
+    </section>
+
+    <div class="actions main">
+      <button class="btn primary" id="makeBtn">▶ 問題をつくる</button>
+      <button class="btn blue" id="printBtn" hidden>🖨 印刷</button>
+      <button class="btn blue" id="pdfBtn" hidden>📄 PDF</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <p class="hint phone-note">※ スマホの画面では せまく見えますが、印刷・PDFにすると A4 の紙に きれいに並びます。</p>
+
+    <section class="step">
+      <details class="ai" id="aiBox">
+        <summary>✨ AIで 新しいテーマの素材を作る（上級者向け・有料）</summary>
+        <div class="ai-note">
+          ・Anthropic（Claude）の <b>APIキー</b> が必要です。キーは この端末の中だけに保存され、ほかには送られません。<br>
+          ・1回 作るごとに、APIの利用料が <b>だいたい10〜30円</b> かかります（キーの持ち主に請求されます）。<br>
+          ・AIは ときどき まちがった答えを作ります。<b>配る前に、下に出る一覧の答えを 必ず確認</b>してください。
+        </div>
+        <div class="row">
+          <label class="l" for="aiTopic">テーマ</label>
+          <input type="text" id="aiTopic" size="34" placeholder="例：昭和のプロ野球選手と球団">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label class="l" for="aiKey">APIキー</label>
+          <input type="password" id="aiKey" size="34" placeholder="sk-ant-..." autocomplete="off">
+          <label class="chip"><input type="checkbox" id="aiRemember" checked><span>この端末に保存</span></label>
+        </div>
+        <div class="actions">
+          <button class="btn blue" id="aiBtn">✨ AIで素材を作る</button>
+          <span id="aiStatus"></span>
+        </div>
+        <div id="aiResult"></div>
+      </details>
+    </section>
+  </div>
+
+  <div id="sheets"></div>
+</div>
+
+<script src="quizdata.js"></script>
+<script>
+// ================= 基本 =================
+const $ = id => document.getElementById(id);
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = arr => arr[rand(0, arr.length - 1)];
+const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = rand(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+
+const KANA = /^[ぁ-んァ-ヶー]+$/;
+const KANA_LABEL = 'アイウエオカキクケコ';
+const MARU = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫';
+const BLANK = '（　　　　　）';
+
+function wareki(y) {
+  if (y >= 2019) return '令和' + (y === 2019 ? '元' : y - 2018) + '年';
+  if (y >= 1989) return '平成' + (y === 1989 ? '元' : y - 1988) + '年';
+  return '昭和' + (y - 1925) + '年';
+}
+const yearText = y => `${y}年（${wareki(y)}）`;
+
+// ================= 形式 =================
+const FORMATS = [
+  { id: 'choice', name: '選択（ア・イ・ウ）' },
+  { id: 'match', name: '線つなぎ（組み合わせ）' },
+  { id: 'fill', name: '穴うめ（ことばを書く）' },
+  { id: 'mushi', name: '答えが虫くい' },
+  { id: 'order', name: '並べかえ' },
+];
+const LV = {
+  easy:   { choices: 3, match: 4, fill: 3, bank: 'exact', hide: 0.34, ord: 3 },
+  normal: { choices: 4, match: 5, fill: 4, bank: 'extra', hide: 0.5,  ord: 4 },
+  hard:   { choices: 4, match: 6, fill: 5, bank: 'none',  hide: 0.67, ord: 5 },
+};
+
+// ================= 素材の準備 =================
+let aiThemes = []; // AIで作ったテーマ(画面を閉じるまで有効)
+function allThemes() { return [...window.QUIZ_THEMES, ...aiThemes]; }
+
+function tpl(t, it, blank = BLANK) {
+  return t.replace(/\{l\}/g, it.l).replace(/\{r\}/g, it.r).replace(/\{x\}/g, it.x || '').replace(/\{blank\}/g, blank);
+}
+function prepSet(theme, set) {
+  const uid = theme.id + '/' + set.id;
+  if (set.type === 'seq') return { ...set, uid, theme, seq: set.items.map(([title, steps]) => ({ title, steps })) };
+  const items = set.items.map(it => {
+    const y = it[2] || null;
+    return { l: it[0], r: set.fmt === 'year' ? yearText(y) : it[1], y, k: it[3] || null, x: it[4] || '' };
+  });
+  return { ...set, uid, theme, items };
+}
+const scrambleWord = it => {
+  const w = it.k || (KANA.test(it.r) ? it.r : null);
+  return w && w.length >= 3 && w.length <= 7 ? w : null;
+};
+const distinct = (arr, key) => { const s = new Set(); return arr.filter(x => (s.has(key(x)) ? false : (s.add(key(x)), true))); };
+
+// その set で、その形式が作れるか
+function supports(set, fmt) {
+  if (set.seq) return fmt === 'order';
+  const n = distinct(set.items, i => i.r).length;
+  switch (fmt) {
+    case 'choice': return !!set.ask && n >= 2;
+    case 'match': return !!set.match && n >= 3;
+    case 'fill': return !!set.fill && n >= 3;
+    case 'mushi': return !!set.ask && set.fmt !== 'year' && set.items.some(mushiOK);
+    case 'order': return (!!set.order && set.items.filter(i => i.y).length >= 3) || set.items.filter(i => scrambleWord(i)).length >= 3;
+  }
+  return false;
+}
+const mushiOK = it => { const n = [...it.r.replace(/[（）()・「」、。\s]/g, '')].length; return n >= 2 && n <= 14; };
+
+// ================= 1問ずつ作る =================
+function freshItems(set, used) { return set.items.filter(i => !used.has(set.uid + ':' + i.l)); }
+function markUsed(set, used, items) { items.forEach(i => used.add(set.uid + ':' + i.l)); }
+
+const GEN = {
+  choice(set, lv, used) {
+    const cand = freshItems(set, used);
+    if (!cand.length) return null;
+    const it = pick(cand);
+    const rev = set.rev && Math.random() < 0.35;
+    const others = set.items.filter(o => o.r !== it.r);
+    let ans, wrong, q;
+    if (rev) {
+      q = tpl(set.rev, it); ans = it.l;
+      wrong = distinct(shuffle(others), o => o.l).map(o => o.l);
+    } else {
+      q = tpl(set.ask, it); ans = it.r;
+      wrong = distinct(shuffle(others), o => o.r).map(o => o.r);
+    }
+    wrong = wrong.filter(w => w !== ans).slice(0, LV[lv].choices - 1);
+    if (!wrong.length) return null;
+    markUsed(set, used, [it]);
+    const opts = shuffle([ans, ...wrong]);
+    return { kind: 'choice', ins: '正しいものを えらんで、○で かこみましょう。', q, opts, ans: `${KANA_LABEL[opts.indexOf(ans)]}　${ans}` };
+  },
+
+  match(set, lv, used) {
+    let pool = distinct(distinct(shuffle(freshItems(set, used)), i => i.r), i => i.l);
+    const n = Math.min(LV[lv].match, pool.length);
+    if (n < 3) return null;
+    const rows = pool.slice(0, n);
+    markUsed(set, used, rows);
+    const right = shuffle(rows.map(i => i.r));
+    return {
+      kind: 'match', ins: '左と右で 合うものを、線で むすびましょう。',
+      head: set.match, left: rows.map(i => i.l), right,
+      ans: rows.map((i, k) => `${MARU[k]}－${KANA_LABEL[right.indexOf(i.r)]}（${i.r}）`).join('　'),
+    };
+  },
+
+  fill(set, lv, used) {
+    const pool = distinct(shuffle(freshItems(set, used)), i => i.r);
+    const n = Math.min(LV[lv].fill, pool.length);
+    if (n < 2) return null;
+    const rows = pool.slice(0, n);
+    markUsed(set, used, rows);
+    let bank = null;
+    if (LV[lv].bank !== 'none') {
+      bank = rows.map(i => i.r);
+      if (LV[lv].bank === 'extra') {
+        const extra = distinct(set.items.filter(o => !bank.includes(o.r)), o => o.r);
+        if (extra.length) bank.push(pick(extra).r);
+      }
+      bank = shuffle(bank);
+    }
+    return {
+      kind: 'fill', ins: bank ? '（　）に 入る ことばを、下の わくから えらんで 書きましょう。' : '（　）に 入る ことばを 書きましょう。',
+      lines: rows.map(i => tpl(set.fill, i)), bank,
+      ans: rows.map((i, k) => `${MARU[k]} ${i.r}`).join('　'),
+    };
+  },
+
+  mushi(set, lv, used) {
+    const cand = freshItems(set, used).filter(mushiOK);
+    if (!cand.length) return null;
+    const it = pick(cand);
+    markUsed(set, used, [it]);
+    const chars = [...it.r];
+    const SKIP = /[（）()・「」、。\s]/;
+    const idx = chars.map((c, i) => (SKIP.test(c) ? -1 : i)).filter(i => i >= 0);
+    let hideN = Math.max(1, Math.round(idx.length * LV[lv].hide));
+    if (hideN >= idx.length) hideN = idx.length - 1;
+    const hide = new Set(shuffle(idx).slice(0, hideN));
+    return {
+      kind: 'mushi', ins: 'あいている □ に 字を 入れて、答えを かんせい させましょう。',
+      q: tpl(set.ask, it), cells: chars.map((c, i) => ({ c, hide: hide.has(i), gap: /\s/.test(c) })),
+      ans: it.r,
+    };
+  },
+
+  order(set, lv, used) {
+    const modes = [];
+    if (set.seq) modes.push('seq');
+    else {
+      if (set.order && set.items.filter(i => i.y).length >= 3) modes.push('year');
+      if (set.items.filter(i => scrambleWord(i)).length >= 3) modes.push('kana');
+    }
+    if (!modes.length) return null;
+    const mode = pick(modes);
+    if (mode === 'seq') {
+      const s = pick(set.seq.filter(s => !used.has(set.uid + ':' + s.title)).concat([]));
+      if (!s) return null;
+      used.add(set.uid + ':' + s.title);
+      let shown; do { shown = shuffle(s.steps); } while (shown.join() === s.steps.join());
+      return {
+        kind: 'order', ins: '正しい順に なるように、（　）に 番号を 書きましょう。',
+        q: s.title, items: shown, ans: s.steps.map((x, i) => `${i + 1} ${x}`).join(' → '),
+      };
+    }
+    if (mode === 'year') {
+      const pool = distinct(shuffle(freshItems(set, used).filter(i => i.y)), i => i.y);
+      const n = Math.min(LV[lv].ord, pool.length);
+      if (n < 3) return null;
+      const rows = pool.slice(0, n);
+      markUsed(set, used, rows);
+      const sorted = [...rows].sort((a, b) => a.y - b.y);
+      return {
+        kind: 'order', ins: '古い順に なるように、（　）に 1から 番号を 書きましょう。',
+        q: set.order, items: rows.map(i => tpl(set.orderItem || '{l}', i)),
+        ans: sorted.map((i, k) => `${k + 1} ${tpl(set.orderItem || '{l}', i)}（${i.y}年）`).join(' → '),
+      };
+    }
+    const cand = freshItems(set, used).filter(i => scrambleWord(i));
+    if (!cand.length) return null;
+    const it = pick(cand);
+    markUsed(set, used, [it]);
+    const w = scrambleWord(it);
+    let tiles; do { tiles = shuffle([...w]); } while (tiles.join('') === w && new Set(w).size > 1);
+    return {
+      kind: 'scramble', ins: 'バラバラの 文字を 並べかえて、答えを □ に 書きましょう。',
+      q: tpl(set.ask, it), tiles, len: w.length, ans: w + (w !== it.r ? `（${it.r}）` : ''),
+    };
+  },
+};
+
+function generate(themeIds, fmts, count, lv) {
+  const themes = allThemes().filter(t => themeIds.includes(t.id));
+  const sets = themes.flatMap(t => t.sets.map(s => prepSet(t, s)));
+  const used = new Set();
+  const blocks = [];
+  // 形式を まんべんなく
+  const plan = Array.from({ length: count }, (_, i) => fmts[i % fmts.length]);
+  for (const fmt of shuffle(plan)) {
+    let made = null;
+    for (let tries = 0; tries < 30 && !made; tries++) {
+      const f = tries < 15 ? fmt : pick(fmts);
+      const cands = sets.filter(s => supports(s, f));
+      if (!cands.length) continue;
+      const set = pick(cands);
+      made = GEN[f](set, lv, used);
+      if (made) { made.theme = set.theme.name; made.ai = !!set.theme.ai; made.fmt = f; }
+    }
+    if (made) blocks.push(made);
+  }
+  // 同じ形式どうしを まとめて並べると解きやすい
+  const order = FORMATS.map(f => f.id);
+  blocks.sort((a, b) => order.indexOf(a.fmt) - order.indexOf(b.fmt));
+  return blocks;
+}
+
+// ================= 描画 =================
+function renderBlock(b, no) {
+  let body = '';
+  switch (b.kind) {
+    case 'choice':
+      body = `<div class="q-text">${esc(b.q)}</div>
+        <div class="opts">${b.opts.map((o, i) => `<div>${KANA_LABEL[i]}．${esc(o)}</div>`).join('')}</div>`;
+      break;
+    case 'match':
+      body = `<div class="match">
+        <div class="mh">${esc(b.head[0])}</div><div></div><div></div><div></div><div class="mh">${esc(b.head[1])}</div>
+        ${b.left.map((l, i) => `<div class="ml">${MARU[i]} ${esc(l)}</div><div class="dot">●</div><div></div>
+          <div class="dot">●</div><div class="mr">${KANA_LABEL[i]} ${esc(b.right[i])}</div>`).join('')}
+      </div>`;
+      break;
+    case 'fill':
+      body = b.lines.map((l, i) => `<div class="fill-line">${MARU[i]} ${esc(l)}</div>`).join('')
+        + (b.bank ? `<div class="bank">【ことば】　${b.bank.map(esc).join('　・　')}</div>` : '');
+      break;
+    case 'mushi':
+      body = `<div class="q-text">${esc(b.q)}</div>
+        <div class="boxes">${b.cells.map(c => c.gap ? '<span class="box gap"></span>'
+          : `<span class="box">${c.hide ? '' : esc(c.c)}</span>`).join('')}</div>`;
+      break;
+    case 'order':
+      body = `<div class="q-text">${esc(b.q)}</div>
+        <div class="ord">${b.items.map(x => `<div>（　　）${esc(x)}</div>`).join('')}</div>`;
+      break;
+    case 'scramble':
+      body = `<div class="q-text">${esc(b.q)}</div>
+        <div class="tiles">${b.tiles.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+        <div class="boxes">${'<span class="box"></span>'.repeat(b.len)}</div>`;
+      break;
+  }
+  return `<div class="q">
+    <div class="q-head"><span class="q-no">問${no}</span><span class="q-ins">${esc(b.ins)}${b.ai ? ' <span class="ai-flag">（AI作成）</span>' : ''}</span></div>
+    ${body}
+  </div>`;
+}
+
+function render(blocks, title, withAnswer, themeNames) {
+  const head = `<div class="sheet-head">
+      <p class="sheet-title">${esc(title)}</p>
+      <div class="sheet-sub"><span>なまえ　<span class="namebox"></span></span><span>　　月　　日</span></div>
+      <div class="sheet-sub"><span>テーマ：${esc(themeNames.join('・'))}</span></div>
+    </div>`;
+  let html = `<div class="sheet">${head}${blocks.map((b, i) => renderBlock(b, i + 1)).join('')}</div>`;
+  if (withAnswer) {
+    html += `<div class="sheet answer-sheet">
+      <div class="sheet-head"><p class="sheet-title">${esc(title)}　こたえ</p></div>
+      ${blocks.map((b, i) => `<div class="ans"><b>問${i + 1}</b>${esc(b.ans)}${b.ai ? ' <span class="ai-flag">（AI作成・要確認）</span>' : ''}</div>`).join('')}
+    </div>`;
+  }
+  $('sheets').innerHTML = html;
+}
+
+// ================= 画面の操作 =================
+function drawThemeChips() {
+  const saved = (store.get('print-themes') || '').split(',').filter(Boolean);
+  $('themeChips').innerHTML = allThemes().map(t => `<label class="chip"><input type="checkbox" name="theme" value="${esc(t.id)}"
+     ${saved.includes(t.id) ? 'checked' : ''}><span>${t.icon || '✨'} ${esc(t.name)}</span></label>`).join('');
+  if (!document.querySelector('input[name=theme]:checked')) document.querySelector('input[name=theme]').checked = true;
+  document.querySelectorAll('input[name=theme]').forEach(el => el.onchange = refreshFormats);
+}
+function drawFormatChips() {
+  $('formatChips').innerHTML = FORMATS.map((f, i) => `<label class="chip"><input type="checkbox" name="fmt" value="${f.id}"
+     ${i < 2 ? 'checked' : ''}><span>${esc(f.name)}</span></label>`).join('');
+}
+const checked = name => [...document.querySelectorAll(`input[name=${name}]:checked`)].map(e => e.value);
+function refreshFormats() {
+  const ids = checked('theme');
+  const sets = allThemes().filter(t => ids.includes(t.id)).flatMap(t => t.sets.map(s => prepSet(t, s)));
+  document.querySelectorAll('input[name=fmt]').forEach(el => {
+    const ok = sets.some(s => supports(s, el.value));
+    el.disabled = !ok;
+    if (!ok) el.checked = false;
+  });
+  store.set('print-themes', ids.join(','));
+}
+
+let lastMade = false;
+function make() {
+  $('msg').textContent = '';
+  const themeIds = checked('theme');
+  const fmts = checked('fmt');
+  if (!themeIds.length) { $('msg').textContent = 'テーマを 1つ以上 えらんでください。'; return; }
+  if (!fmts.length) { $('msg').textContent = '問題の形式を 1つ以上 えらんでください。'; return; }
+  const count = +$('count').value;
+  const blocks = generate(themeIds, fmts, count, $('level').value);
+  if (!blocks.length) { $('msg').textContent = 'この組み合わせでは 問題が作れませんでした。テーマか形式を ふやしてください。'; return; }
+  if (blocks.length < count) $('msg').textContent = `素材が足りないため、${blocks.length}問だけ 作りました。`;
+  const names = allThemes().filter(t => themeIds.includes(t.id)).map(t => t.name);
+  render(blocks, $('title').value || '脳トレ プリント', $('withAnswer').checked, names);
+  $('printBtn').hidden = $('pdfBtn').hidden = false;
+  lastMade = true;
+  const out = document.querySelector('input[name=out]:checked').value;
+  if (out === 'print') doPrint();
+  else if (out === 'pdf') doPdf();
+  else $('sheets').scrollIntoView({ behavior: 'smooth' });
+}
+function doPrint() { window.print(); }
+async function doPdf() {
+  const name = ($('title').value || '脳トレプリント').replace(/[\\/:*?"<>|]/g, '') + '.pdf';
+  if (window.noutore && window.noutore.savePDF) {
+    // パソコン用アプリ(Electron)では、保存先をえらぶ画面が出る
+    const saved = await window.noutore.savePDF(name);
+    if (saved) $('msg').textContent = `PDFを保存しました：${saved}`;
+    return;
+  }
+  const ua = navigator.userAgent;
+  const iOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  let howto;
+  if (iOS) howto = '印刷の画面が開きます。\n右上の「共有」ボタン（□に↑）を押して、「“ファイル”に保存」をえらぶと PDF になります。\n（LINEやメールで送ることもできます）';
+  else if (android) howto = '印刷の画面が開きます。\nいちばん上の「プリンタを選択」で「PDF形式で保存」をえらび、PDFのボタンを押してください。';
+  else howto = '印刷の画面が開きます。\n「送信先」または「プリンター」で「PDFに保存」をえらんでから「保存」を押してください。';
+  alert(howto);
+  window.print();
+}
+
+// 文字の大きさ: 選ぶとすぐ見本に反映し、次回のために覚えておく
+const applyFontSize = () => { $('sheets').style.setProperty('--qz', $('fontSize').value); store.set('print-font', $('fontSize').value); };
+if (store.get('print-font')) $('fontSize').value = store.get('print-font');
+$('fontSize').onchange = applyFontSize;
+applyFontSize();
+$('makeBtn').onclick = make;
+$('printBtn').onclick = doPrint;
+$('pdfBtn').onclick = doPdf;
+drawThemeChips();
+drawFormatChips();
+refreshFormats();
+
+// ================= AIで素材を作る =================
+const savedKey = store.get('noutore-api-key');
+if (savedKey) $('aiKey').value = savedKey;
+
+const AI_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['theme_name', 'left_label', 'right_label', 'ask', 'fill', 'items'],
+  properties: {
+    theme_name: { type: 'string', description: '短いテーマ名' },
+    left_label: { type: 'string', description: '線つなぎの左の見出し(例: 歌手)' },
+    right_label: { type: 'string', description: '線つなぎの右の見出し(例: 曲)' },
+    ask: { type: 'string', description: '選択問題の文。左の語を {l} と書く。例: 「{l}」の代表曲は どれでしょう？' },
+    fill: { type: 'string', description: '穴埋めの文。左の語を {l}、空欄を {blank} と書く。例: {l}の代表曲は「{blank}」' },
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['left', 'right', 'year'],
+        properties: {
+          left: { type: 'string' },
+          right: { type: 'string' },
+          year: { type: 'integer', description: 'その組み合わせの年(西暦)。年が関係なければ 0' },
+        },
+      },
+    },
+  },
+};
+
+const AI_SYSTEM = `あなたは介護施設のレクリエーション用に、お年寄り(70〜90代)向けの紙のクイズの素材を作ります。
+- 「左の語」と「右の語」が1対1で対応する組み合わせを 20〜25組 作ってください。
+- 昭和〜平成の時代に関係するテーマでは、その時代の よく知られたものを選んでください。
+- 広く確かめられている事実だけを使い、少しでも自信のないものは入れないでください。
+- 右の語は できるだけ重ならないようにしてください(線つなぎに使うため)。
+- 右の語は短く(15文字以内)してください。
+- 歌詞・文章の引用は入れないでください。人を傷つける内容や、特定の病気・死を連想させる内容は避けてください。
+- 文はやさしい日本語で書いてください。`;
+
+async function aiMake() {
+  const topic = $('aiTopic').value.trim();
+  const key = $('aiKey').value.trim();
+  if (!topic) { $('aiStatus').textContent = 'テーマを入れてください。'; return; }
+  if (!key) { $('aiStatus').textContent = 'APIキーを入れてください。'; return; }
+  if (!confirm(`「${topic}」の素材をAIで作ります。\nAPIの利用料(1回 だいたい10〜30円)が かかります。よろしいですか？`)) return;
+  if ($('aiRemember').checked) store.set('noutore-api-key', key); else store.del('noutore-api-key');
+
+  $('aiBtn').disabled = true;
+  $('aiStatus').textContent = '作っています…（1分ほど かかることがあります）';
+  let Anthropic = null;
+  try {
+    ({ default: Anthropic } = await import('https://esm.sh/@anthropic-ai/sdk'));
+    // ブラウザから直接よぶため dangerouslyAllowBrowser を指定(キーは この端末の利用者自身のもの)
+    const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
+    const res = await client.beta.messages.create({
+      model: 'claude-opus-5-5',
+      max_tokens: 16000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      output_config: { effort: 'high', format: { type: 'json_schema', schema: AI_SCHEMA } },
+      system: AI_SYSTEM,
+      messages: [{ role: 'user', content: `テーマ：${topic}` }],
+    });
+    if (res.stop_reason === 'refusal') throw new Error('このテーマでは 作れませんでした。別のテーマで ためしてください。');
+    if (res.stop_reason === 'max_tokens') throw new Error('答えが長くなりすぎました。テーマを しぼって もう一度 ためしてください。');
+    const textBlock = res.content.find(b => b.type === 'text');
+    const data = JSON.parse(textBlock.text);
+    const items = data.items.filter(i => i.left && i.right).map(i => [i.left, i.right, i.year || null]);
+    if (items.length < 4) throw new Error('素材が少なすぎました。もう一度 ためしてください。');
+    const theme = {
+      id: 'ai-' + Date.now(), name: data.theme_name || topic, icon: '✨', ai: true,
+      sets: [{
+        id: 'ai', ask: data.ask.includes('{l}') ? data.ask : '「{l}」に 合うものは どれでしょう？',
+        fill: data.fill.includes('{blank}') ? data.fill : '{l} … {blank}',
+        match: [data.left_label, data.right_label],
+        order: items.filter(i => i[2]).length >= 3 ? '次のものを、古い順に ならべましょう。' : undefined,
+        orderItem: '{l}「{r}」',
+        items,
+      }],
+    };
+    aiThemes.push(theme);
+    drawThemeChips();
+    document.querySelector(`input[name=theme][value="${theme.id}"]`).checked = true;
+    refreshFormats();
+    $('aiStatus').textContent = `「${theme.name}」を テーマに追加しました（${items.length}組）。下の一覧を確認してから「問題をつくる」を押してください。`;
+    $('aiResult').innerHTML = `<div class="ai-list"><table><tr><th>${esc(data.left_label)}</th><th>${esc(data.right_label)}</th><th>年</th></tr>
+      ${items.map(i => `<tr><td>${esc(i[0])}</td><td>${esc(i[1])}</td><td>${i[2] || ''}</td></tr>`).join('')}</table></div>
+      <p class="hint">※ この素材は、このページを閉じると消えます。</p>`;
+  } catch (e) {
+    let m = e && e.message ? e.message : String(e);
+    if (!Anthropic) m = 'インターネットに つながっていないようです。';
+    else if (e instanceof Anthropic.AuthenticationError) m = 'APIキーが ちがうようです。もう一度 確認してください。';
+    else if (e instanceof Anthropic.RateLimitError) m = '混みあっています。少し待ってから ためしてください。';
+    else if (e instanceof Anthropic.BadRequestError) m = '送った内容に問題がありました（' + e.message + '）';
+    else if (e instanceof Anthropic.APIConnectionError) m = 'インターネットに つながっていないようです。';
+    else if (e instanceof Anthropic.APIError) m = `APIのエラー（${e.status}）：${e.message}`;
+    $('aiStatus').textContent = 'うまく いきませんでした：' + m;
+  } finally {
+    $('aiBtn').disabled = false;
+  }
+}
+$('aiBtn').onclick = aiMake;
+</script>
+</body>
+</html>
