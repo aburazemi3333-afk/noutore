@@ -1,6 +1,6 @@
 // 一度ひらけば、インターネットがなくても遊べるようにするための仕組み。
 // index.html を書きかえたら、下の VERSION の数字を1つ上げてください(iPad 側も新しくなります)。
-const VERSION = 'noutore-v4';
+const VERSION = 'noutore-v5';
 const FILES = [
   './',
   './index.html',

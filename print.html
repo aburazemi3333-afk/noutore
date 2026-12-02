@@ -371,7 +371,7 @@ const GEN = {
     }
     return {
       kind: 'fill', ins: bank ? '（　）に 入る ことばを、下の わくから えらんで 書きましょう。' : '（　）に 入る ことばを 書きましょう。',
-      lines: rows.map(i => tpl(set.fill, i)), bank,
+      lines: rows.map(i => tpl(set.fill, i, '（　　　　　　　　　　）')), bank,
       ans: rows.map((i, k) => `${MARU[k]} ${i.r}`).join('　'),
     };
   },
